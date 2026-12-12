@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>「の」シューティング</title>
+<style>
+:root{--bg1:#090d2b;--bg2:#171447;--cyan:#bcecff;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--white);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;background:radial-gradient(ellipse at 50% 20%,#29205f 0%,#101638 48%,#070b20 100%);overflow-x:hidden}
+button{font:inherit;cursor:pointer;border:1px solid #d7f3ff;border-radius:999px;color:#fff;background:linear-gradient(135deg,#6c82d8,#6751b9);padding:13px 30px;box-shadow:0 5px 18px #0006, inset 0 1px 5px #ffffff66;transition:transform .15s,filter .15s}
+button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+button:active{transform:translateY(1px)}
+.screen{display:none;min-height:100vh;width:100%;padding:28px 18px;position:relative}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.panel{width:min(780px,100%);padding:clamp(22px,5vw,42px);border:1px solid #bdeaff66;border-radius:24px;background:#101638bb;box-shadow:0 15px 50px #0007,inset 0 0 30px #a8dfff0c}
+h1{font-size:clamp(2.6rem,8vw,5.2rem);letter-spacing:.08em;text-shadow:0 0 25px #8ecbff99;margin:0 0 16px;text-align:center}
+h2{font-size:clamp(1.5rem,4vw,2.3rem);text-align:center;margin:0 0 24px}
+.subtitle{text-align:center;color:#c8e8ff;letter-spacing:.12em;margin:0 0 34px}
+.title-screen .start{font-size:1.15rem;padding:15px 58px}
+.copy{line-height:1.9;font-size:clamp(.95rem,2.3vw,1.08rem);white-space:normal}
+.copy h3{color:#c7eaff;margin:20px 0 5px}
+.copy p{margin:8px 0}
+.copy ul{margin:4px 0 15px;padding-left:1.5em}
+.action-row{display:flex;justify-content:flex-end;margin-top:24px}
+.controls-panel{width:min(820px,100%)}
+.sample-play{height:clamp(180px,35vw,270px);border-radius:18px;border:1px solid #a8e5ff66;background:radial-gradient(ellipse at center,#22245c,#0b1230);position:relative;overflow:hidden;margin-bottom:22px}
+.sample-bubble,.bubble{display:flex;align-items:center;justify-content:center;border-radius:50%;color:white;font-weight:800;background:radial-gradient(circle at 32% 24%,#ffffffd9 0 3%,#d8f7ffb8 7%,#9abcfb88 28%,#7664c977 60%,#d7f7ff55 100%);border:2px solid #e5faffbb;box-shadow:inset -5px -7px 14px #342c8a55,inset 4px 5px 12px #fff8,0 0 15px #a5eaff55;position:absolute;text-shadow:0 1px 4px #54618b}
+.sample-bubble:after,.bubble:after{content:"";position:absolute;width:22%;height:11%;border-radius:50%;background:#fff9;top:18%;left:22%;transform:rotate(-35deg)}
+.sample-bubble{width:58px;height:58px;font-size:1.5rem}
+.controls-copy{min-height:76px;line-height:1.9;text-align:center;font-size:1.03rem}
+.controls-footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.page-dots{color:#a8d9ff;letter-spacing:.4em}
+#game{justify-content:flex-start;padding:18px 12px 18px;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#game .hud,#game .scorebar{flex-shrink:0}
+.hud{width:min(1000px,100%);display:flex;justify-content:space-between;align-items:center;font-size:clamp(1rem,3vw,1.4rem);font-weight:700;padding:4px 8px 14px}
+#timer{color:#d8f4ff;font-variant-numeric:tabular-nums}
+.playfield{width:min(1000px,100%);height:min(68vh,650px);min-height:0;flex:1 1 auto;position:relative;overflow:hidden;border:1px solid #b5eaff55;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#20245b,#0b1230 75%);box-shadow:inset 0 0 55px #0008}
+.scorebar{width:min(1000px,100%);padding:14px 8px;text-align:center;font-size:1.35rem;font-weight:700}
+.bubble{width:clamp(60px,8vw,82px);height:clamp(60px,8vw,82px);font-size:clamp(1.7rem,3.6vw,2.15rem);padding:0;position:absolute;transform:translate(-50%,-50%);animation:appear .12s ease-out}
+.bubble:focus-visible{outline:3px solid white}
+@keyframes appear{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
+.particle{position:absolute;width:7px;height:7px;border-radius:50%;background:#dffaff;pointer-events:none;animation:burst .42s ease-out forwards;box-shadow:0 0 8px #a8eaff}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}}
+.notice{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#070b20a8;z-index:5;text-align:center;font-weight:900;text-shadow:0 0 20px #b8eaff}
+.notice.show{display:flex}
+.notice-main{font-size:clamp(2.4rem,8vw,4.5rem);animation:noticeIn .2s ease-out}\n.notice.countdown .notice-main{font-size:clamp(5rem,18vw,9rem);color:#fff;text-shadow:0 0 24px #b8eaff,0 0 48px #74cfff}
+@keyframes noticeIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+#result{position:fixed;inset:0;z-index:10;min-height:100vh;background:transparent;justify-content:center}
+.result-panel{text-align:center;width:min(760px,100%)}
+.result-line{font-size:clamp(1.25rem,4vw,2rem);font-weight:800;margin:12px auto;opacity:0;transform:translateX(-90px);animation:slideIn .55s cubic-bezier(.2,.8,.2,1) forwards}
+.result-line:nth-of-type(1){animation-delay:.15s}
+.result-line:nth-of-type(2){animation-delay:.65s}
+.result-line:nth-of-type(3){animation-delay:1.15s}
+@keyframes slideIn{to{opacity:1;transform:translateX(0)}}
+.rank{font-size:clamp(2rem,6vw,3.4rem);font-weight:900;color:#d8f3ff;margin:28px 0 5px;opacity:0;animation:fadeIn .7s ease forwards;animation-delay:1.85s;text-shadow:0 0 20px #93d8ff88}
+.rank-sub{font-size:clamp(1rem,3vw,1.35rem);color:#d5cfff;opacity:0;animation:fadeIn .7s ease forwards;animation-delay:2.55s;margin:5px 0 22px}
+@keyframes fadeIn{to{opacity:1}}
+.result-buttons{margin-top:34px}
+#result .result-panel{background:#11183bd9}
+#result:before{content:"";position:fixed;inset:0;background:#0008;pointer-events:none}
+#result .result-panel{position:relative;z-index:1}
+@media(max-width:520px){.screen{padding:18px 12px}.panel{border-radius:18px}.playfield{min-height:0;height:auto}.hud{padding:6px 4px}.controls-footer button{padding:11px 20px}}
+</style>
+</head>
+<body>
+<section id="title" class="screen active title-screen">
+  <h1>「の」シューティング</h1>
+  <p class="subtitle">文字を撃って、ハイスコアを目指そう！</p>
+  <button class="start" id="startBtn">START</button>
+</section>
+
+<section id="explain" class="screen">
+  <div class="panel">
+    <h2>ゲーム説明</h2>
+    <div class="copy">
+      <p>このゲームは「音・ノ・乃・の」を撃って、得点を獲得するゲームです。</p>
+      <h3>【得点文字】</h3>
+      <ul><li>音は4点</li><li>ノは3点</li><li>乃は2点</li><li>のは1点</li></ul>
+      <p>当然、撃って得点を獲得するだけの簡単なゲームではありません。<br>ステージでは妨害文字「立・儚・静・及」も出てきます。</p>
+      <h3>【妨害文字】</h3>
+      <ul><li>立は-4点</li><li>儚は-3点</li><li>静は-2点</li><li>及は-1点</li></ul>
+    </div>
+    <div class="action-row"><button id="toControls">操作説明</button></div>
+  </div>
+</section>
+
+<section id="controls" class="screen">
+  <div class="panel controls-panel">
+    <h2>操作説明</h2>
+    <div class="sample-play" aria-label="ゲーム画面のイメージ">
+      <span class="sample-bubble" style="left:17%;top:28%">音</span>
+      <span class="sample-bubble" style="left:48%;top:24%">の</span>
+      <span class="sample-bubble" style="left:76%;top:40%">乃</span>
+      <span class="sample-bubble" style="left:30%;top:72%">及</span>
+      <span class="sample-bubble" style="left:65%;top:75%">ノ</span>
+    </div>
+    <div id="controlCopy" class="controls-copy">ランダムな場所に文字が出てくるので、それをタップしてください。（マウスの場合は文字をクリックしてください。）</div>
+    <div class="controls-footer">
+      <span id="pageDots" class="page-dots">● ○</span>
+      <button id="controlNext">→</button>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="hud"><span id="timer">残り時間：60秒</span><span>「の」シューティング</span></div>
+  <div id="playfield" class="playfield">
+    <div id="notice" class="notice"><div id="noticeMain" class="notice-main"></div></div>
+  </div>
+  <div class="scorebar" id="scorebar">得点：0点</div>
+</section>
+
+<section id="result" class="screen">
+  <div class="panel result-panel">
+    <div id="finalScore" class="result-line">score 0点</div>
+    <div id="hitGood" class="result-line">得点文字 0個</div>
+    <div id="hitBad" class="result-line">妨害文字 0個</div>
+    <div id="rank" class="rank">初心者</div>
+    <div id="rankSub" class="rank-sub">「の」</div>
+    <div class="result-buttons"><button id="backTitle">タイトルに戻る</button></div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const screens = ["title","explain","controls","game","result"];
+function showScreen(id){
+  screens.forEach(s=>$(s).classList.toggle("active",s===id));
+  window.scrollTo(0,0);
+}
+$("startBtn").addEventListener("click",()=>showScreen("explain"));
+$("toControls").addEventListener("click",()=>{controlPage=0;renderControls();showScreen("controls");});
+let controlPage=0;
+function renderControls(){
+  $("controlCopy").textContent=controlPage===0
+   ?"ランダムな場所に文字が出てくるので、それをタップしてください。（マウスの場合は文字をクリックしてください。）"
+   :"制限時間1分以内に、どれだけ得点を獲得できたかによって、得られる称号が変わります。";
+  $("pageDots").textContent=controlPage===0?"● ○":"○ ●";
+  $("controlNext").textContent=controlPage===0?"→":"ゲーム開始";
+}
+$("controlNext").addEventListener("click",()=>{
+  if(controlPage===0){controlPage=1;renderControls();}
+  else startGame();
+});
+$("backTitle").addEventListener("click",()=>{resetGameState();showScreen("title");});
+
+const scoreChars=[["音",4],["ノ",3],["乃",2],["の",1]];
+const badChars=[["立",-4],["儚",-3],["静",-2],["及",-1]];
+// 各ペアの数は、得点文字・妨害文字それぞれに同数ずつ割り当てる。
+const bands=[
+ // 出現数を最初25組・中央50組・最後25組に配分し、段階的にテンポアップ。
+ // 得点文字は合計100個、妨害文字は合計70個に設定。
+ // 配列順は「の・乃・ノ・音」。妨害文字は各時間帯に分散して配置。
+ {start:0,end:20,duration:2200,counts:[13,6,4,2],badCounts:[9,4,2,1],blocked:[[20,21]]},
+ {start:20,end:50,duration:2000,counts:[25,13,7,5],badCounts:[18,9,5,3],blocked:[[20,21],[50,51]]},
+ {start:50,end:60,duration:2300,counts:[12,6,4,3],badCounts:[8,5,3,3],blocked:[[50,51]]}
+];
+let gameRunning=false,gameStart=0,score=0,goodHits=0,badHits=0,spawnEvents=[],eventIndex=0,activeBubbles=new Set(),raf=0,gameTimeouts=[],noticeActive=false;
+function resetGameState(){
+  gameRunning=false;cancelAnimationFrame(raf);gameTimeouts.forEach(clearTimeout);gameTimeouts=[];
+  activeBubbles.forEach(b=>b.remove());activeBubbles.clear();
+  $("playfield").querySelectorAll(".particle").forEach(p=>p.remove());
+  $("notice").classList.remove("show","countdown");noticeActive=false;
+}
+function randomBetween(a,b){return a+Math.random()*(b-a);}
+function buildEvents(){
+  const events=[];
+  bands.forEach((band,bi)=>{
+    // お知らせの前に表示中の文字が自然消滅するよう、出現時間帯に余裕を確保。
+    const window = bi===0 ? [0,18.2] : bi===1 ? [21,48.4] : [51,58.2];
+    const specs=[];
+    band.counts.forEach((count,ci)=>{
+      const charIndex=scoreChars.length-1-ci;
+      for(let j=0;j<count;j++){
+        specs.push({char:scoreChars[charIndex][0],value:scoreChars[charIndex][1],good:true,duration:bi===2?2300:band.duration});
+      }
+    });
+    band.badCounts.forEach((count,ci)=>{
+      const charIndex=scoreChars.length-1-ci;
+      for(let j=0;j<count;j++){
+        specs.push({char:badChars[charIndex][0],value:badChars[charIndex][1],good:false,duration:bi===2?1600:band.duration});
+      }
+    });
+    // 得点文字と妨害文字を混ぜてから時間帯内に均等配置。
+    // Fisher-Yatesで順番をシャッフルし、片方が続けて出にくいようにする。
+    for(let i=specs.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [specs[i],specs[j]]=[specs[j],specs[i]];
+    }
+    const total=specs.length;
+    const times=Array.from({length:total},(_,i)=>{
+      const slot=(window[1]-window[0])/total;
+      return window[0]+(i+0.5)*slot+randomBetween(-slot*0.18,slot*0.18);
+    }).sort((a,b)=>a-b);
+    specs.forEach((spec,i)=>events.push({...spec,time:times[i]}));
+  });
+  events.sort((a,b)=>a.time-b.time);
+  return events;
+}
+function startGame(){
+  resetGameState();score=0;goodHits=0;badHits=0;eventIndex=0;
+  shown40=false;shown10=false;spawnEvents=buildEvents();
+  $("scorebar").textContent="得点：0点";$("timer").textContent="残り時間：60秒";
+  showScreen("game");
+  window.scrollTo(0,0);
+  // 3→2→1→スタート！を表示し、終了してから60秒の計測を始める。
+  const notice=$("notice"),main=$("noticeMain");
+  notice.classList.add("show","countdown");noticeActive=true;
+  const sequence=["3","2","1","スタート！"];
+  let index=0;
+  const showNext=()=>{
+    main.textContent=sequence[index++];
+    if(index<sequence.length){
+      const t=setTimeout(showNext,700);gameTimeouts.push(t);
+    }else{
+      const t=setTimeout(()=>{
+        notice.classList.remove("show","countdown");noticeActive=false;
+        gameRunning=true;gameStart=performance.now();
+        raf=requestAnimationFrame(gameLoop);
+      },450);gameTimeouts.push(t);
+    }
+  };
+  showNext();
+}
+function showSpeedNotice(label,callback){
+  // お知らせを表示する前に、画面上に残っている文字をすべて消す。
+  activeBubbles.forEach(b=>b.remove());activeBubbles.clear();
+  noticeActive=true;$("noticeMain").textContent=label;$("notice").classList.add("show");
+  const t=setTimeout(()=>{
+    if(label==="残り40秒"){$("noticeMain").textContent="スピードアップ！";}
+    else if(label==="残り10秒"){$("noticeMain").textContent="スピードアップ！";}
+    else {$("notice").classList.remove("show");noticeActive=false;callback?.();return;}
+    const t2=setTimeout(()=>{$("notice").classList.remove("show");noticeActive=false;callback?.();},500);
+    gameTimeouts.push(t2);
+  },500);
+  gameTimeouts.push(t);
+}
+let shown40=false,shown10=false;
+function gameLoop(now){
+  if(!gameRunning)return;
+  const elapsed=(now-gameStart)/1000,remaining=Math.max(0,60-elapsed);
+  $("timer").textContent=`残り時間：${Math.ceil(remaining)}秒`;
+  if(!shown40&&elapsed>=20){shown40=true;showSpeedNotice("残り40秒");}
+  if(!shown10&&elapsed>=50){shown10=true;showSpeedNotice("残り10秒");}
+  while(eventIndex<spawnEvents.length&&spawnEvents[eventIndex].time<=elapsed){
+    const e=spawnEvents[eventIndex++];
+    if(!noticeActive&&!(elapsed>=20&&elapsed<21)&&!(elapsed>=50&&elapsed<51))spawnBubble(e);
+  }
+  if(remaining<=0){finishGame();return;}
+  raf=requestAnimationFrame(gameLoop);
+}
+function spawnBubble(e){
+  const field=$("playfield"),r=field.getBoundingClientRect();
+  const b=document.createElement("button");b.className="bubble";b.type="button";b.textContent=e.char;
+  b.setAttribute("aria-label",`${e.char} ${e.value>0?"+":""}${e.value}点`);
+  const size=Math.min(82,Math.max(60,window.innerWidth*0.08));
+  const pad=size/2+8, minGap=size+10;
+  let x=pad,y=pad,found=false;
+  // 表示中の泡と重ならない場所を探す。
+  for(let attempt=0;attempt<160;attempt++){
+    const tx=randomBetween(pad,Math.max(pad,r.width-pad));
+    const ty=randomBetween(pad,Math.max(pad,r.height-pad));
+    const clear=[...activeBubbles].every(other=>{
+      const ox=parseFloat(other.style.left),oy=parseFloat(other.style.top);
+      return Math.hypot(tx-ox,ty-oy)>=minGap;
+    });
+    if(clear){x=tx;y=ty;found=true;break;}
+  }
+  // ランダム探索で見つからない場合は、一定間隔の候補位置を確認する。
+  if(!found){
+    outer: for(let ty=pad;ty<=r.height-pad;ty+=minGap){
+      for(let tx=pad;tx<=r.width-pad;tx+=minGap){
+        const clear=[...activeBubbles].every(other=>{
+          const ox=parseFloat(other.style.left),oy=parseFloat(other.style.top);
+          return Math.hypot(tx-ox,ty-oy)>=minGap;
+        });
+        if(clear){x=tx;y=ty;found=true;break outer;}
+      }
+    }
+  }
+  b.style.left=x+"px";b.style.top=y+"px";field.appendChild(b);activeBubbles.add(b);
+  let removed=false;
+  const remove=()=>{if(removed)return;removed=true;b.remove();activeBubbles.delete(b);};
+  const timeout=setTimeout(remove,e.duration);gameTimeouts.push(timeout);
+  b.addEventListener("click",()=>{
+    if(removed||!gameRunning)return;
+    clearTimeout(timeout);score+=e.value;
+    score=Math.min(185,score);
+    if(e.good)goodHits++;else badHits++;
+    $("scorebar").textContent=`得点：${score}点`;
+    playPop();burstAt(b,x,y);remove();
+  },{once:true});
+}
+function burstAt(b,x,y){
+  const field=$("playfield");
+  for(let i=0;i<9;i++){
+    const p=document.createElement("i");p.className="particle";p.style.left=x+"px";p.style.top=y+"px";
+    const a=Math.PI*2*i/9+Math.random()*.3,d=22+Math.random()*35;
+    p.style.setProperty("--dx",Math.cos(a)*d+"px");p.style.setProperty("--dy",Math.sin(a)*d+"px");
+    field.appendChild(p);setTimeout(()=>p.remove(),450);
+  }
+}
+let audioCtx;
+function playPop(){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type="sine";osc.frequency.setValueAtTime(780,t);osc.frequency.exponentialRampToValueAtTime(260,t+.075);
+    gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.16,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+.11);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+.12);
+  }catch(e){}
+}
+function getRank(s){
+  if(s===0)return ["放置勢","これは故意？それとも恋？"];
+  if(s===-129)return ["のっさん","よく気づいたね？"];
+  if(s<0)return ["",""];
+  if(s<=30)return ["初心者","「の」"];
+  if(s<=70)return ["中級者","ちょっと慣れてきた？"];
+  if(s<=140)return ["上級者","ここまできたら極めちゃう？"];
+  if(s<=184)return ["音ノ乃ののの片腕","よくここまで来れたね！最後はなんだろう？"];
+  return ["音ノ乃のの","言うまでもなく音ノ乃のの"];
+}
+function finishGame(){
+  gameRunning=false;cancelAnimationFrame(raf);
+  activeBubbles.forEach(b=>b.remove());activeBubbles.clear();
+  $("finalScore").textContent=`score ${score}点`;
+  $("hitGood").textContent=`得点文字 ${goodHits}個`;
+  $("hitBad").textContent=`妨害文字 ${badHits}個`;
+  const [rank,sub]=getRank(score);$("rank").textContent=rank;$("rankSub").textContent=sub;
+  // 結果画面のCSSアニメーションを毎回最初から再生
+  ["finalScore","hitGood","hitBad","rank","rankSub"].forEach(id=>{
+    const el=$(id);el.style.animation="none";void el.offsetWidth;el.style.animation="";
+  });
+  // 最後のゲーム画面を残したまま、その上に結果を重ねる
+  screens.forEach(s=>$(s).classList.toggle("active",s==="game"||s==="result"));
+}
+</script>
+</body>
+</html>
